@@ -1,0 +1,23 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # 接班演示: docker compose --profile demo up --build
+  demo:
+    image: curlimages/curl:8.10.1
+    profiles: ["demo"]
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      API_URL: http://web:8000
+    volumes:
+      - ./demo/takeover_demo.sh:/demo/takeover_demo.sh:ro
+    entrypoint: ["/bin/sh", "/demo/takeover_demo.sh"]
